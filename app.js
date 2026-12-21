@@ -4,7 +4,10 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const LS_API = 'ctcd_api_url', LS_PIN = 'ctcd_pin', LS_DEMO = 'ctcd_demo_v1';
-let API_URL = (localStorage.getItem(LS_API) || '').trim();
+// Web App URL của Code.gs đã deploy (để trống '' nếu muốn mặc định chạy DEMO).
+// URL này không phải mật khẩu — bảo vệ thật sự là PIN kiểm tra ở server (Code.gs).
+const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbwJI94LyxizNuguJsXstMqL5KTrdBDPtMiVJ5vW5a2Yqeo2SKvrqOtUvN6lxznyHkG7/exec';
+let API_URL = (localStorage.getItem(LS_API) || DEFAULT_API_URL).trim();
 let PIN = localStorage.getItem(LS_PIN) || '';
 let DB = null;               // {danhMuc:{nhanVien,phuTrach,nguonThu,loaiChi,ngayBatDauKy1}, thu:[], chi:[]}
 let thuAnhData = null, chiAnhData = null;  // {base64,mime,name} sau khi nén ảnh
