@@ -16,7 +16,7 @@ var FOLDER_NAME = 'CHUNG_TU_CONG_DOAN';
 var SPREADSHEET_ID = '1gfG1qFYoA3lly0Fdy6sOp6jAHrOlMSFXU3NwZe5mQ28';
 
 function ss_() {
-  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : ss_();
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : SpreadsheetApp.getActiveSpreadsheet();
 }
 
 var HEADERS = {
