@@ -309,11 +309,17 @@ function logout() { localStorage.removeItem(LS_PIN); PIN = ''; $('appMain').clas
 
 /* ---------- Điều hướng 4 tab ---------- */
 function switchTab(id) {
+  // Form Thu/Chi nằm ngay trong tab Tổng quan: bấm tab Nhập Thu/Chi -> hiện Tổng quan rồi cuộn tới form đó
+  const panel = (id === 'nhapthu' || id === 'nhapchi') ? 'tongquan' : id;
   TABS.forEach(t => {
-    $('tab-' + t.id).classList.toggle('hidden', t.id !== id);
+    const el = $('tab-' + t.id);
+    if (el) el.classList.toggle('hidden', t.id !== panel);
   });
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
-  window.scrollTo({ top: 0 });
+  if (id === 'nhapthu' || id === 'nhapchi') {
+    const f = $(id === 'nhapchi' ? 'formChi' : 'formThu');
+    setTimeout(() => f && f.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  } else window.scrollTo({ top: 0 });
 }
 function buildNav() {
   const mk = desktop => TABS.map(t => '<button type="button" class="nav-btn' + (desktop ? '' : '') + '" data-tab="' + t.id + '"><span class="ic">' + t.icon + '</span><span>' + t.label + '</span></button>').join('');
@@ -323,6 +329,18 @@ function buildNav() {
 
 /* ---------- Khởi tạo ---------- */
 document.addEventListener('DOMContentLoaded', () => {
+  // Đưa form Thu/Chi vào ngay tab Tổng quan (bỏ 2 section tab riêng)
+  const tongquan = $('tab-tongquan');
+  const grid = document.createElement('div');
+  grid.className = 'grid lg:grid-cols-2 gap-4 mt-4 items-start';
+  ['formThu', 'formChi'].forEach(fid => {
+    const f = $(fid);
+    f.classList.remove('max-w-2xl', 'mx-auto');
+    const wrap = document.createElement('div');
+    wrap.appendChild(f); grid.appendChild(wrap);
+  });
+  tongquan.appendChild(grid);
+  ['tab-nhapthu', 'tab-nhapchi'].forEach(id => { const s = $(id); if (s) s.remove(); });
   buildNav();
   $('thuNgay').value = todayStr(); $('chiNgay').value = todayStr();
   $('thuTien').addEventListener('input', e => e.target.value = e.target.value.replace(/[^\d]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'));

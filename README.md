@@ -46,7 +46,7 @@ Chưa cấu hình backend thì app chạy **chế độ DEMO** (PIN `1234`, dữ
 
 ## Cách dùng hàng ngày
 
-- **Tổng quan:** thẻ Tổng Thu / Tổng Chi / Số dư còn + bảng theo từng kỳ 14 ngày (thu, chi, chênh lệch kỳ, tồn lũy kế).
+- **Tổng quan:** thẻ Tổng Thu / Tổng Chi / Số dư còn + bảng theo từng kỳ 14 ngày (thu, chi, chênh lệch kỳ, tồn lũy kế) + nhập Thu/Chi ngay tại đây (nút hoặc thanh điều hướng Nhập Thu/Nhập Chi sẽ cuộn tới form).
 - **Nhập Thu:** ngày, nguồn thu (chọn *Thủ thuật* mới hiện ô nhân viên), mã BN/viết tắt, nội dung, số tiền, người nhận (phụ trách), ảnh chứng từ chụp từ điện thoại.
 - **Nhập Chi:** loại chi (là *Tiêu dùng khoa* thì ẩn ô người nhận), số tiền, người chi, ảnh hóa đơn/ký nhận — app cảnh báo đỏ ngay nếu chưa đính kèm ảnh.
 - **Tra cứu:** lọc theo nhân viên / Thu-Chi / kỳ 14 ngày / tìm nội dung; hiển thị tổng đã chi cho nhân viên đang lọc; khoản thiếu ảnh có badge đỏ và nút **Xem ảnh** trực tiếp.
