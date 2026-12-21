@@ -11,6 +11,13 @@
 
 var PIN_CODE = '1234'; // <-- ĐỔI NGAY mã PIN này trước khi dùng thật
 var FOLDER_NAME = 'CHUNG_TU_CONG_DOAN';
+// ID của Google Sheet "Sổ Thu – Chi Công Đoàn Khoa" (để project Apps Script độc lập mở đúng file).
+// Nếu dán code vào Apps Script gắn trực tiếp trong Sheet thì để trống '' — script sẽ dùng Sheet đang mở.
+var SPREADSHEET_ID = '1gfG1qFYoA3lly0Fdy6sOp6jAHrOlMSFXU3NwZe5mQ28';
+
+function ss_() {
+  return SPREADSHEET_ID ? SpreadsheetApp.openById(SPREADSHEET_ID) : ss_();
+}
 
 var HEADERS = {
   'DANH MỤC': ['Danh sách nhân viên', 'Người phụ trách', 'Nguồn thu', 'Loại chi', 'Ngày bắt đầu Kỳ 1'],
@@ -65,7 +72,7 @@ function json_(obj) {
 
 /* ============ Tạo tab + dữ liệu mẫu nếu chưa có ============ */
 function setupSheets() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = ss_();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -105,7 +112,7 @@ function setupSheets() {
 
 /* ============ Đọc dữ liệu cho frontend ============ */
 function getData_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = ss_();
   var dm = rows_(ss.getSheetByName('DANH MỤC'));
   var col = function (i) { return dm.map(function (r) { return r[i]; }).filter(function (v) { return v !== '' && v != null; }); };
   var thu = rows_(ss.getSheetByName('THU')).map(function (r) {
@@ -132,7 +139,7 @@ function rows_(sh) {
 
 /* ============ Ghi khoản mới (kèm công thức Kỳ + Kiểm tra) ============ */
 function appendThu_(d, linkAnh) {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('THU');
+  var sh = ss_().getSheetByName('THU');
   var r = sh.getLastRow() + 1;
   sh.getRange(r, 1, 1, 11).setValues([[
     parseDate_(d.ngay), d.nguonThu || '', d.benhNhan || '', d.nhanVien || '', d.noiDung || '',
@@ -145,7 +152,7 @@ function appendThu_(d, linkAnh) {
 }
 
 function appendChi_(d, linkAnh) {
-  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CHI');
+  var sh = ss_().getSheetByName('CHI');
   var r = sh.getLastRow() + 1;
   sh.getRange(r, 1, 1, 10).setValues([[
     parseDate_(d.ngay), d.loaiChi || '', d.nguoiNhan || '', d.noiDung || '',
