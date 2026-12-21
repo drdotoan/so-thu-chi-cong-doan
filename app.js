@@ -13,9 +13,7 @@ let DB = null;               // {danhMuc:{nhanVien,phuTrach,nguonThu,loaiChi,nga
 let thuAnhData = null, chiAnhData = null;  // {base64,mime,name} sau khi nén ảnh
 
 const TABS = [
-  { id: 'tongquan', icon: '📊', label: 'Tổng quan' },
-  { id: 'nhapthu',  icon: '➕', label: 'Nhập Thu' },
-  { id: 'nhapchi',  icon: '➖', label: 'Nhập Chi' },
+  { id: 'tongquan', icon: '🧾', label: 'Sao kê' },
   { id: 'tracuu',   icon: '🔍', label: 'Tra cứu' },
 ];
 
@@ -124,27 +122,72 @@ function fillForms() {
   toggleThuNV(); toggleChiNN();
 }
 
-/* ---------- Tổng quan ---------- */
+/* ---------- Sao kê theo kỳ 14 ngày ---------- */
 function renderDashboard() {
-  const tThu = DB.thu.reduce((s, r) => s + r.soTien, 0), tChi = DB.chi.reduce((s, r) => s + r.soTien, 0);
-  $('statThu').textContent = fmtMoney(tThu);
-  $('statChi').textContent = fmtMoney(tChi);
-  $('statDu').textContent = fmtMoney(tThu - tChi);
-  $('statDu').className = 'font-extrabold text-base sm:text-2xl mt-1 break-words ' + (tThu - tChi < 0 ? 'text-rose-700' : 'text-teal-700');
-  const map = {};
-  const add = (r, k) => { const p = periodOf(r.ngay); (map[p.index] = map[p.index] || { p, thu: 0, chi: 0 })[k] += r.soTien; };
-  DB.thu.forEach(r => add(r, 'thu')); DB.chi.forEach(r => add(r, 'chi'));
-  if (!Object.keys(map).length) { const p = periodOf(todayStr()); map[p.index] = { p, thu: 0, chi: 0 }; }
-  let cum = 0;
-  $('periodBody').innerHTML = Object.values(map).sort((a, b) => a.p.index - b.p.index).map(o => {
-    const diff = o.thu - o.chi; cum += diff;
-    return '<tr class="border-b last:border-0"><td class="py-2.5 pr-2"><b>' + esc(o.p.label) + '</b><br><span class="text-xs text-slate-400">' + esc(o.p.from) + ' → ' + esc(o.p.to) + '</span></td>'
-      + '<td class="py-2.5 pr-2 text-right text-emerald-700 font-semibold">' + fmtMoney(o.thu) + '</td>'
-      + '<td class="py-2.5 pr-2 text-right text-rose-700 font-semibold">' + fmtMoney(o.chi) + '</td>'
-      + '<td class="py-2.5 pr-2 text-right font-semibold ' + (diff < 0 ? 'text-rose-700' : 'text-slate-700') + '">' + fmtMoney(diff) + '</td>'
-      + '<td class="py-2.5 text-right font-bold">' + fmtMoney(cum) + '</td></tr>';
-  }).join('');
-  $('dashPeriodNote').textContent = 'Kỳ 1 bắt đầu từ ' + DB.danhMuc.ngayBatDauKy1 + ' (Sửa ô E2 trong tab DANH MỤC của Google Sheets nếu cần). Hôm nay thuộc ' + periodOf(todayStr()).label + '.';
+  const current = periodOf(todayStr());
+  const rows = [];
+  DB.thu.forEach(r => rows.push({ ...r, type: 'THU', title: r.noiDung || r.nguonThu, detail: (r.nhanVien ? r.nhanVien + ' thực hiện' : r.benhNhan || '') }));
+  DB.chi.forEach(r => rows.push({ ...r, type: 'CHI', title: r.noiDung || r.loaiChi, detail: r.nguoiNhan || r.loaiChi }));
+  rows.sort((a, b) => String(a.ngay).localeCompare(String(b.ngay)));
+
+  const totalThu = DB.thu.reduce((s,r) => s + r.soTien, 0);
+  const totalChi = DB.chi.reduce((s,r) => s + r.soTien, 0);
+  const totalDu = totalThu - totalChi;
+  $('statThu').textContent = fmtMoney(DB.thu.filter(r => periodOf(r.ngay).index === current.index).reduce((s,r) => s+r.soTien,0));
+  $('statChi').textContent = fmtMoney(DB.chi.filter(r => periodOf(r.ngay).index === current.index).reduce((s,r) => s+r.soTien,0));
+  $('statDu').textContent = fmtMoney(totalDu);
+  $('statDu').className = 'font-extrabold text-3xl sm:text-4xl leading-tight break-words';
+  $('stmtPeriodLabel').textContent = current.label + ' · ' + current.from + ' → ' + current.to;
+  $('stmtOpening').textContent = 'Cập nhật đến hôm nay · Mỗi kỳ bắt đầu từ ' + DB.danhMuc.ngayBatDauKy1;
+
+  const periodMap = {};
+  rows.forEach(r => { const p = periodOf(r.ngay); (periodMap[p.index] = periodMap[p.index] || { p, rows: [], thu:0, chi:0 }).rows.push(r); });
+  if (!Object.keys(periodMap).length) { periodMap[current.index] = { p: current, rows: [], thu:0, chi:0 }; }
+
+  const indices = Object.keys(periodMap).map(Number).sort((a,b) => b-a); // kỳ mới trước
+  let allBefore = 0;
+  // Số dư theo chuỗi: cộng tuần tự từng kỳ từ kỳ đầu đến hiện tại
+  const sortedEarly = indices.slice().sort((a,b) => a-b);
+  let running = 0;
+  const periodBalance = {};
+  sortedEarly.forEach(idx => {
+    const x = periodMap[idx];
+    x.rows.forEach(r => { running += r.type === 'THU' ? r.soTien : -r.soTien; });
+    periodBalance[idx] = running;
+  });
+
+  let cumBeforeAll = 0;
+  sortedEarly.forEach(idx => {
+    const x = periodMap[idx]; x.thu = x.rows.filter(r=>r.type==='THU').reduce((s,r)=>s+r.soTien,0); x.chi = x.rows.filter(r=>r.type==='CHI').reduce((s,r)=>s+r.soTien,0); x.opening = cumBeforeAll; cumBeforeAll += x.thu-x.chi;
+  });
+
+  const openingCurrent = periodMap[current.index] ? periodMap[current.index].opening : 0;
+  $('stmtOpening').textContent = 'Số dư đầu ' + current.label + ': ' + fmtMoney(openingCurrent) + ' · Kỳ bắt đầu ' + DB.danhMuc.ngayBatDauKy1;
+
+  let mobile = '';
+  let table = '';
+  indices.forEach(idx => {
+    const x = periodMap[idx];
+    let runningInPeriod = x.opening;
+    mobile += '<article class="bg-white rounded-2xl shadow overflow-hidden"><header class="px-4 py-3 bg-slate-50 border-b flex justify-between gap-2"><div><h3 class="font-extrabold text-sm">' + esc(x.p.label) + ' · ' + esc(x.p.from) + ' → ' + esc(x.p.to) + '</h3><p class="text-xs text-slate-500">Số dư đầu kỳ: ' + fmtMoney(x.opening) + '</p></div><span class="text-[11px] font-bold ' + (idx === current.index ? 'text-teal-700' : 'text-slate-500') + '">' + (idx === current.index ? 'Đang chạy' : 'Đã chốt') + '</span></header>';
+    const periodRows = x.rows.slice().sort((a,b) => String(a.ngay).localeCompare(String(b.ngay)));
+    periodRows.forEach(r => {
+      runningInPeriod += r.type === 'THU' ? r.soTien : -r.soTien;
+      const miss = !r.linkAnh;
+      mobile += '<div class="px-4 py-2.5 border-b flex gap-2"><span class="w-12 text-xs font-bold text-slate-400 shrink-0">' + esc(r.ngay.slice(5).replace('-','/')) + '</span><div class="min-w-0 flex-1"><p class="text-sm font-semibold truncate">' + esc(r.title) + '</p><p class="text-[11px] ' + (miss ? 'text-red-600 font-bold' : 'text-slate-400') + '">' + esc(r.detail || '') + (miss ? ' · ⚠ Thiếu ảnh' : ' · Có ảnh') + '</p></div><div class="text-right shrink-0"><p class="font-extrabold text-sm ' + (r.type==='THU'?'text-emerald-700':'text-rose-700') + '">' + (r.type==='THU'?'+':'−') + fmtMoney(r.soTien) + '</p><p class="text-[11px] text-slate-400">SD ' + fmtMoney(runningInPeriod) + '</p></div></div>';
+    });
+    mobile += '<footer class="px-4 py-3 bg-teal-50 flex justify-between text-sm"><b>Thu ' + fmtMoney(x.thu) + '</b><b class="text-rose-700">Chi ' + fmtMoney(x.chi) + '</b><b>Số dư ' + fmtMoney(x.opening+x.thu-x.chi) + '</b></footer></article>';
+
+    table += '<tr class="bg-slate-100 font-bold"><td class="px-4 py-2.5 border-b">' + esc(x.p.from.slice(5).replace('-','/')) + '</td><td colspan="3" class="px-4 py-2.5 border-b">' + esc(x.p.label) + ' — Số dư đầu kỳ</td><td class="px-4 py-2.5 text-right border-b">' + fmtMoney(x.opening) + '</td></tr>';
+    let rt = x.opening;
+    periodRows.forEach(r => { rt += r.type==='THU'?r.soTien:-r.soTien; const miss=!r.linkAnh;
+      table += '<tr><td class="px-4 py-2.5 border-b">' + esc(r.ngay.slice(5).replace('-','/')) + '</td><td class="px-4 py-2.5 border-b">' + esc(r.title) + (r.detail?' <span class="text-slate-400">('+esc(r.detail)+')</span>':'') + (miss?' <span class="text-red-600 text-xs font-bold">⚠ thiếu ảnh</span>':'') + '</td><td class="px-4 py-2.5 border-b text-right '+(r.type==='THU'?'text-emerald-700 font-bold':'')+'">'+(r.type==='THU'?fmtMoney(r.soTien):'')+'</td><td class="px-4 py-2.5 border-b text-right '+(r.type==='CHI'?'text-rose-700 font-bold':'')+'">'+(r.type==='CHI'?fmtMoney(r.soTien):'')+'</td><td class="px-4 py-2.5 border-b text-right">'+fmtMoney(rt)+'</td></tr>';
+    });
+    table += '<tr class="bg-teal-50 font-bold"><td colspan="2" class="px-4 py-2.5 border-b">Cộng ' + esc(x.p.label) + '</td><td class="px-4 py-2.5 border-b text-right text-emerald-700">'+fmtMoney(x.thu)+'</td><td class="px-4 py-2.5 border-b text-right text-rose-700">'+fmtMoney(x.chi)+'</td><td class="px-4 py-2.5 border-b text-right">'+fmtMoney(x.opening+x.thu-x.chi)+'</td></tr>';
+  });
+  $('stmtMobile').innerHTML = mobile;
+  $('stmtTableBody').innerHTML = table;
+  $('stmtEmpty').classList.toggle('hidden', rows.length > 0);
 }
 
 /* ---------- Tra cứu / Lịch sử ---------- */
@@ -260,7 +303,7 @@ async function submitThu(e) {
     else if (data.image) link = '(demo) ảnh: ' + data.image.name;
     DB.thu.push({ ...data, linkAnh: link }); if (!API_URL) saveDemo();
     e.target.reset(); $('thuNgay').value = todayStr(); resetImage('thuAnh', 'thuAnhName', 'thuAnhPreview', v => thuAnhData = v, 'Chạm để chụp / chọn ảnh chứng từ');
-    fillForms(); renderAll(); toast('✓ Đã lưu khoản Thu ' + fmtMoney(data.soTien)); switchTab('tracuu');
+    fillForms(); renderAll(); closeSheet(); toast('✓ Đã lưu khoản Thu ' + fmtMoney(data.soTien)); switchTab('tongquan');
   } catch (err) { toast('Lỗi lưu Thu: ' + err.message, 5000); }
   finally { btn.disabled = false; btn.textContent = 'Lưu khoản Thu'; }
 }
@@ -283,7 +326,7 @@ async function submitChi(e) {
     e.target.reset(); $('chiNgay').value = todayStr();
     resetImage('chiAnh', 'chiAnhName', 'chiAnhPreview', v => chiAnhData = v, 'Chạm để chụp / chọn ảnh hóa đơn hoặc ký nhận');
     $('chiAnhWarn').classList.remove('hidden');
-    fillForms(); renderAll(); toast('✓ Đã lưu khoản Chi ' + fmtMoney(data.soTien)); switchTab('tracuu');
+    fillForms(); renderAll(); closeSheet(); toast('✓ Đã lưu khoản Chi ' + fmtMoney(data.soTien)); switchTab('tongquan');
   } catch (err) { toast('Lỗi lưu Chi: ' + err.message, 5000); }
   finally { btn.disabled = false; btn.textContent = 'Lưu khoản Chi'; }
 }
@@ -307,19 +350,28 @@ async function unlock() {
 }
 function logout() { localStorage.removeItem(LS_PIN); PIN = ''; $('appMain').classList.add('hidden'); $('lockScreen').classList.remove('hidden'); $('pinInput').value = ''; $('pinInput').focus(); }
 
-/* ---------- Điều hướng 4 tab ---------- */
+/* ---------- Điều hướng 4 tab + Bottom-sheet ---------- */
 function switchTab(id) {
-  // Form Thu/Chi nằm ngay trong tab Tổng quan: bấm tab Nhập Thu/Chi -> hiện Tổng quan rồi cuộn tới form đó
-  const panel = (id === 'nhapthu' || id === 'nhapchi') ? 'tongquan' : id;
   TABS.forEach(t => {
     const el = $('tab-' + t.id);
-    if (el) el.classList.toggle('hidden', t.id !== panel);
+    if (el) el.classList.toggle('hidden', t.id !== id);
   });
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
-  if (id === 'nhapthu' || id === 'nhapchi') {
-    const f = $(id === 'nhapchi' ? 'formChi' : 'formThu');
-    setTimeout(() => f && f.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  } else window.scrollTo({ top: 0 });
+  window.scrollTo({ top: 0 });
+}
+function openSheet(type) {
+  closeSheet();
+  const isChi = type === 'sheetChi';
+  const target = $(isChi ? 'sheetChi' : 'sheetThu');
+  $('sheetScrim').classList.add('open');
+  target.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => target.querySelector('input:not([type="file"]),select')?.focus(), 250);
+}
+function closeSheet() {
+  ['sheetThu','sheetChi'].forEach(id => $(id).classList.remove('open'));
+  $('sheetScrim').classList.remove('open');
+  document.body.style.overflow = '';
 }
 function buildNav() {
   const mk = desktop => TABS.map(t => '<button type="button" class="nav-btn' + (desktop ? '' : '') + '" data-tab="' + t.id + '"><span class="ic">' + t.icon + '</span><span>' + t.label + '</span></button>').join('');
@@ -329,18 +381,20 @@ function buildNav() {
 
 /* ---------- Khởi tạo ---------- */
 document.addEventListener('DOMContentLoaded', () => {
-  // Đưa form Thu/Chi vào ngay tab Tổng quan (bỏ 2 section tab riêng)
-  const tongquan = $('tab-tongquan');
-  const grid = document.createElement('div');
-  grid.className = 'grid lg:grid-cols-2 gap-4 mt-4 items-start';
+  // Sao kê là trang Tổng quan; 2 form được chuyển vào Bottom-Sheet, không đẩy layout dài
   ['formThu', 'formChi'].forEach(fid => {
     const f = $(fid);
-    f.classList.remove('max-w-2xl', 'mx-auto');
-    const wrap = document.createElement('div');
-    wrap.appendChild(f); grid.appendChild(wrap);
+    f.classList.remove('max-w-2xl', 'mx-auto', 'rounded-2xl', 'shadow');
+    f.classList.add('p-0');
   });
-  tongquan.appendChild(grid);
+  $('sheetThu').appendChild($('formThu'));
+  $('sheetChi').appendChild($('formChi'));
   ['tab-nhapthu', 'tab-nhapchi'].forEach(id => { const s = $(id); if (s) s.remove(); });
+
+  // Form Thành phần trong sheet không cần tiêu đề lặp tab riêng
+  if ($('formThu')) $('formThu').querySelector('h2')?.replaceWith(Object.assign(document.createElement('h2'), { className:'font-extrabold text-lg mb-3', textContent:'➕ Nhập khoản Thu' }));
+  if ($('formChi')) $('formChi').querySelector('h2')?.replaceWith(Object.assign(document.createElement('h2'), { className:'font-extrabold text-lg mb-3', textContent:'➖ Nhập khoản Chi' }));
+
   buildNav();
   $('thuNgay').value = todayStr(); $('chiNgay').value = todayStr();
   $('thuTien').addEventListener('input', e => e.target.value = e.target.value.replace(/[^\d]/g, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.'));

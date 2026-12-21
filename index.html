@@ -45,42 +45,41 @@
   <main class="px-3 sm:px-4 pt-4">
 
     <!-- ===== TAB 1: TỔNG QUAN ===== -->
+    <!-- ===== TAB 1: SAO KÊ (TỔNG QUAN) ===== -->
     <section id="tab-tongquan" class="tab-panel">
-      <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-4">
-        <div class="bg-white rounded-2xl shadow p-3 sm:p-5 border-t-4 border-emerald-500">
-          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase">Tổng Thu</p>
-          <p id="statThu" class="font-extrabold text-emerald-700 text-base sm:text-2xl mt-1 break-words">0 ₫</p>
+      <div class="bg-teal-800 text-white rounded-3xl shadow-lg p-4 sm:p-6 mb-4">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <p class="text-[11px] sm:text-xs font-bold text-teal-200 tracking-wide">CTCD • SỔ CÔNG ĐOÀN KHOA</p>
+            <p class="text-[11px] text-teal-200 mt-1">SỐ DƯ HIỆN TẠI</p>
+            <p id="statDu" class="font-extrabold text-3xl sm:text-4xl leading-tight break-words">0 ₫</p>
+            <p id="stmtOpening" class="text-xs text-teal-100 mt-1"></p>
+          </div>
+          <span id="stmtPeriodLabel" class="shrink-0 text-xs font-bold bg-white/15 px-2.5 py-1.5 rounded-full">…</span>
         </div>
-        <div class="bg-white rounded-2xl shadow p-3 sm:p-5 border-t-4 border-rose-500">
-          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase">Tổng Chi</p>
-          <p id="statChi" class="font-extrabold text-rose-700 text-base sm:text-2xl mt-1 break-words">0 ₫</p>
+        <div class="flex gap-4 text-sm mt-2 text-teal-100 flex-wrap">
+          <span>Thu kỳ này <b id="statThu" class="text-emerald-300">0 ₫</b></span>
+          <span>Chi kỳ này <b id="statChi" class="text-rose-300">0 ₫</b></span>
         </div>
-        <div class="bg-white rounded-2xl shadow p-3 sm:p-5 border-t-4 border-teal-600">
-          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase">Số dư còn</p>
-          <p id="statDu" class="font-extrabold text-teal-700 text-base sm:text-2xl mt-1 break-words">0 ₫</p>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-3 mb-4">
-        <button type="button" onclick="switchTab('nhapthu')" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[.98] text-white font-bold rounded-2xl py-3.5 shadow transition text-base">➕ Nhập Thu</button>
-        <button type="button" onclick="switchTab('nhapchi')" class="bg-rose-600 hover:bg-rose-700 active:scale-[.98] text-white font-bold rounded-2xl py-3.5 shadow transition text-base">➖ Nhập Chi</button>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow p-3 sm:p-5">
-        <h2 class="font-bold text-lg mb-1">Thống kê theo kỳ 14 ngày</h2>
-        <p id="dashPeriodNote" class="text-xs text-slate-500 mb-3"></p>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm min-w-[560px]">
-            <thead><tr class="text-left text-slate-500 border-b">
-              <th class="py-2 pr-2">Kỳ</th><th class="py-2 pr-2 text-right">Thu</th>
-              <th class="py-2 pr-2 text-right">Chi</th><th class="py-2 pr-2 text-right">Chênh lệch kỳ</th>
-              <th class="py-2 text-right">Tồn lũy kế</th>
-            </tr></thead>
-            <tbody id="periodBody"></tbody>
-          </table>
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <button type="button" onclick="openSheet('sheetThu')" class="bg-emerald-500 hover:bg-emerald-400 active:scale-[.98] text-white font-extrabold rounded-2xl py-3.5 shadow transition">➕ Thu tiền</button>
+          <button type="button" onclick="openSheet('sheetChi')" class="bg-rose-500 hover:bg-rose-400 active:scale-[.98] text-white font-extrabold rounded-2xl py-3.5 shadow transition">➖ Chi tiền</button>
         </div>
       </div>
+      <h2 class="font-extrabold text-base mb-2 px-1">🧾 Sao kê theo kỳ 14 ngày</h2>
+      <div id="stmtMobile" class="md:hidden space-y-4"></div>
+      <div class="hidden md:block bg-white rounded-2xl shadow overflow-x-auto">
+        <table class="w-full text-sm min-w-[680px]">
+          <thead><tr class="text-left text-slate-500 bg-teal-50 border-b-2 border-teal-700">
+            <th class="px-4 py-3">NGÀY</th><th class="px-4 py-3">NỘI DUNG</th>
+            <th class="px-4 py-3 text-right">THU</th><th class="px-4 py-3 text-right">CHI</th><th class="px-4 py-3 text-right">SỐ DƯ</th>
+          </tr></thead>
+          <tbody id="stmtTableBody"></tbody>
+        </table>
+      </div>
+      <p id="stmtEmpty" class="hidden bg-white rounded-2xl shadow p-6 text-center text-slate-500">Chưa có khoản thu/chi nào trong sổ. Bấm <b>Thu tiền</b> hoặc <b>Chi tiền</b> ở trên để ghi khoản đầu tiên — sao kê sẽ hiện tại đây.</p>
     </section>
+
 
     <!-- ===== TAB 2: NHẬP THU ===== -->
     <section id="tab-nhapthu" class="tab-panel hidden">
@@ -194,9 +193,14 @@
 
   <!-- Điều hướng dưới (điện thoại) -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t shadow-[0_-2px_10px_rgba(0,0,0,.08)]" style="padding-bottom:env(safe-area-inset-bottom)">
-    <div class="grid grid-cols-4" id="bottomNav"></div>
+    <div class="grid grid-cols-2" id="bottomNav"></div>
   </nav>
 </div>
+
+<!-- ===== BOTTOM SHEET NHẬP THU / CHI (form được JS chuyển vào đây) ===== -->
+<div id="sheetScrim" class="sheet-scrim" onclick="closeSheet()"></div>
+<section id="sheetThu" class="app-sheet" aria-label="Nhập khoản Thu"></section>
+<section id="sheetChi" class="app-sheet" aria-label="Nhập khoản Chi"></section>
 
 <!-- ===== MODAL CÀI ĐẶT URL BACKEND ===== -->
 <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-3">
