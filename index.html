@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sổ Thu – Chi Công Đoàn Khoa</title>
+<meta name="description" content="Sổ thu – chi công đoàn khoa: thu, chi, chứng từ ảnh, thống kê theo kỳ 14 ngày.">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen">
+
+<!-- ===== MÀN HÌNH KHÓA PIN ===== -->
+<div id="lockScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-teal-700 to-slate-900 p-4">
+  <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-6 text-center">
+    <div class="text-5xl mb-2">🔒</div>
+    <h1 class="text-xl font-bold text-slate-800">Sổ Thu – Chi Công Đoàn Khoa</h1>
+    <p class="text-sm text-slate-500 mt-1 mb-5">Nhập mã PIN của người phụ trách để mở sổ</p>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="current-password"
+           class="w-full text-center text-2xl tracking-[.5em] border-2 border-slate-300 rounded-xl py-3 px-2 focus:border-teal-600 focus:outline-none"
+           placeholder="••••" maxlength="12">
+    <p id="pinError" class="hidden text-sm text-red-600 font-medium mt-2"></p>
+    <button id="pinBtn" class="w-full mt-4 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white font-bold rounded-xl py-3 text-lg transition">Mở sổ</button>
+    <p class="text-xs text-slate-400 mt-4">Chưa có mã PIN đúng? Xem hướng dẫn đổi PIN trong <b>README.md</b> (mặc định <b>1234</b> ở chế độ demo).</p>
+  </div>
+</div>
+
+<!-- ===== ỨNG DỤNG CHÍNH ===== -->
+<div id="appMain" class="hidden max-w-6xl mx-auto pb-24 md:pb-10">
+
+  <header class="bg-teal-700 text-white shadow sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center gap-2">
+      <span class="text-2xl">📒</span>
+      <div class="flex-1 min-w-0">
+        <h1 class="font-bold leading-tight truncate">Sổ Thu – Chi Công Đoàn Khoa</h1>
+        <p class="text-xs text-teal-100"><span id="apiBadge">…</span></p>
+      </div>
+      <button id="btnSettings" title="Cài đặt URL backend" class="p-2 rounded-lg hover:bg-teal-600 text-xl">⚙️</button>
+      <button id="btnRefresh" title="Tải lại dữ liệu" class="p-2 rounded-lg hover:bg-teal-600 text-xl">↻</button>
+      <button id="btnLogout" class="ml-1 bg-white/15 hover:bg-white/25 rounded-lg px-3 py-2 text-sm font-semibold">Đăng xuất</button>
+    </div>
+    <nav class="hidden md:flex max-w-6xl mx-auto px-4 gap-1 pb-2" id="topNav"></nav>
+  </header>
+
+  <main class="px-3 sm:px-4 pt-4">
+
+    <!-- ===== TAB 1: TỔNG QUAN ===== -->
+    <section id="tab-tongquan" class="tab-panel">
+      <div class="grid grid-cols-3 gap-2 sm:gap-4 mb-4">
+        <div class="bg-white rounded-2xl shadow p-3 sm:p-5 border-t-4 border-emerald-500">
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase">Tổng Thu</p>
+          <p id="statThu" class="font-extrabold text-emerald-700 text-base sm:text-2xl mt-1 break-words">0 ₫</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-3 sm:p-5 border-t-4 border-rose-500">
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase">Tổng Chi</p>
+          <p id="statChi" class="font-extrabold text-rose-700 text-base sm:text-2xl mt-1 break-words">0 ₫</p>
+        </div>
+        <div class="bg-white rounded-2xl shadow p-3 sm:p-5 border-t-4 border-teal-600">
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase">Số dư còn</p>
+          <p id="statDu" class="font-extrabold text-teal-700 text-base sm:text-2xl mt-1 break-words">0 ₫</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow p-3 sm:p-5">
+        <h2 class="font-bold text-lg mb-1">Thống kê theo kỳ 14 ngày</h2>
+        <p id="dashPeriodNote" class="text-xs text-slate-500 mb-3"></p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm min-w-[560px]">
+            <thead><tr class="text-left text-slate-500 border-b">
+              <th class="py-2 pr-2">Kỳ</th><th class="py-2 pr-2 text-right">Thu</th>
+              <th class="py-2 pr-2 text-right">Chi</th><th class="py-2 pr-2 text-right">Chênh lệch kỳ</th>
+              <th class="py-2 text-right">Tồn lũy kế</th>
+            </tr></thead>
+            <tbody id="periodBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== TAB 2: NHẬP THU ===== -->
+    <section id="tab-nhapthu" class="tab-panel hidden">
+      <form id="formThu" class="bg-white rounded-2xl shadow p-4 sm:p-6 space-y-4 max-w-2xl mx-auto">
+        <h2 class="font-bold text-lg">➕ Nhập khoản Thu</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="block"><span class="lbl">Ngày thu *</span>
+            <input id="thuNgay" type="date" required class="inp"></label>
+          <label class="block"><span class="lbl">Nguồn thu *</span>
+            <select id="thuNguon" required class="inp"></select></label>
+        </div>
+        <label class="block"><span class="lbl">Bệnh nhân / người nộp (chỉ mã BN hoặc viết tắt)</span>
+          <input id="thuBenhNhan" type="text" placeholder="VD: BN123 / Nguyễn H." class="inp"></label>
+        <label id="thuNhanVienWrap" class="hidden"><span class="lbl">Nhân viên thực hiện *</span>
+          <select id="thuNhanVien" class="inp"></select></label>
+        <label class="block"><span class="lbl">Nội dung / thủ thuật</span>
+          <input id="thuNoiDung" type="text" placeholder="VD: Thủ thuật X, cảm ơn khoa…" class="inp"></label>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="block"><span class="lbl">Số tiền (VNĐ) *</span>
+            <input id="thuTien" type="text" inputmode="numeric" required placeholder="500000" class="inp"></label>
+          <label class="block"><span class="lbl">Người nhận tiền (phụ trách) *</span>
+            <select id="thuNguoiNhan" required class="inp"></select></label>
+        </div>
+        <div>
+          <span class="lbl">Ảnh chứng từ (chụp/tải từ điện thoại)</span>
+          <label for="thuAnh" class="flex items-center gap-3 border-2 border-dashed border-slate-300 rounded-xl p-3 cursor-pointer hover:border-teal-500">
+            <span class="text-2xl">📷</span>
+            <span class="flex-1 text-sm" id="thuAnhName">Chạm để chụp / chọn ảnh chứng từ</span>
+            <img id="thuAnhPreview" class="hidden w-14 h-14 object-cover rounded-lg border" alt="Xem trước chứng từ thu">
+          </label>
+          <input id="thuAnh" type="file" accept="image/*" capture="environment" class="hidden">
+        </div>
+        <label class="block"><span class="lbl">Ghi chú</span>
+          <input id="thuGhiChu" type="text" class="inp"></label>
+        <button id="thuSubmit" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl py-3">Lưu khoản Thu</button>
+      </form>
+    </section>
+
+    <!-- ===== TAB 3: NHẬP CHI ===== -->
+    <section id="tab-nhapchi" class="tab-panel hidden">
+      <form id="formChi" class="bg-white rounded-2xl shadow p-4 sm:p-6 space-y-4 max-w-2xl mx-auto">
+        <h2 class="font-bold text-lg">➖ Nhập khoản Chi</h2>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="block"><span class="lbl">Ngày chi *</span>
+            <input id="chiNgay" type="date" required class="inp"></label>
+          <label class="block"><span class="lbl">Loại chi *</span>
+            <select id="chiLoai" required class="inp"></select></label>
+        </div>
+        <label id="chiNguoiNhanWrap" class="block"><span class="lbl">Người nhận tiền (nhân viên)</span>
+          <select id="chiNguoiNhan" class="inp"></select></label>
+        <label class="block"><span class="lbl">Nội dung chi *</span>
+          <input id="chiNoiDung" type="text" placeholder="VD: Mua vật tư, chi thủ thuật tháng…" class="inp"></label>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <label class="block"><span class="lbl">Số tiền (VNĐ) *</span>
+            <input id="chiTien" type="text" inputmode="numeric" required placeholder="300000" class="inp"></label>
+          <label class="block"><span class="lbl">Người chi (phụ trách) *</span>
+            <select id="chiNguoiChi" required class="inp"></select></label>
+        </div>
+        <div>
+          <span class="lbl">Ảnh hóa đơn / giấy ký nhận *</span>
+          <label for="chiAnh" class="flex items-center gap-3 border-2 border-dashed border-slate-300 rounded-xl p-3 cursor-pointer hover:border-teal-500">
+            <span class="text-2xl">🧾</span>
+            <span class="flex-1 text-sm" id="chiAnhName">Chạm để chụp / chọn ảnh hóa đơn hoặc ký nhận</span>
+            <img id="chiAnhPreview" class="hidden w-14 h-14 object-cover rounded-lg border" alt="Xem trước hóa đơn">
+          </label>
+          <input id="chiAnh" type="file" accept="image/*" capture="environment" class="hidden">
+          <p id="chiAnhWarn" class="mt-2 text-sm font-semibold text-red-700 bg-red-50 border border-red-300 rounded-lg px-3 py-2">⚠ Chưa đính kèm ảnh hóa đơn/ký nhận — khoản chi này sẽ bị đánh dấu thiếu chứng từ khi lưu.</p>
+        </div>
+        <label class="block"><span class="lbl">Ghi chú</span>
+          <input id="chiGhiChu" type="text" class="inp"></label>
+        <button id="chiSubmit" type="submit" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl py-3">Lưu khoản Chi</button>
+      </form>
+    </section>
+
+    <!-- ===== TAB 4: TRA CỨU & LỊCH SỬ ===== -->
+    <section id="tab-tracuu" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl shadow p-3 sm:p-5 mb-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <label class="block col-span-2 lg:col-span-1"><span class="lbl">Nhân viên</span>
+            <select id="fNhanVien" class="inp"></select></label>
+          <label class="block"><span class="lbl">Loại</span>
+            <select id="fLoai" class="inp">
+              <option value="">Tất cả (Thu + Chi)</option><option value="THU">Thu</option><option value="CHI">Chi</option>
+            </select></label>
+          <label class="block"><span class="lbl">Kỳ 14 ngày</span>
+            <select id="fKy" class="inp"></select></label>
+          <label class="block col-span-2 lg:col-span-1"><span class="lbl">Tìm nội dung</span>
+            <input id="fSearch" type="search" placeholder="Mã BN, nội dung, ghi chú…" class="inp"></label>
+        </div>
+        <p id="countInfo" class="text-sm mt-3 text-slate-600"></p>
+        <p id="filterChiTheoNV" class="hidden mt-1 font-bold text-rose-700"></p>
+      </div>
+
+      <!-- Card trên điện thoại -->
+      <div id="historyCards" class="space-y-3 md:hidden"></div>
+
+      <!-- Bảng trên máy tính -->
+      <div class="hidden md:block bg-white rounded-2xl shadow overflow-x-auto">
+        <table class="w-full text-sm min-w-[720px]">
+          <thead><tr class="text-left text-slate-500 border-b bg-slate-50">
+            <th class="px-4 py-3">Ngày</th><th class="px-4 py-3">Loại</th><th class="px-4 py-3">Đối tượng</th>
+            <th class="px-4 py-3">Nội dung</th><th class="px-4 py-3">Kỳ</th>
+            <th class="px-4 py-3 text-right">Số tiền</th><th class="px-4 py-3">Chứng từ</th>
+          </tr></thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+      <p id="emptyState" class="hidden text-center text-slate-500 py-10">Chưa có khoản nào khớp bộ lọc.</p>
+    </section>
+  </main>
+
+  <!-- Điều hướng dưới (điện thoại) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t shadow-[0_-2px_10px_rgba(0,0,0,.08)]" style="padding-bottom:env(safe-area-inset-bottom)">
+    <div class="grid grid-cols-4" id="bottomNav"></div>
+  </nav>
+</div>
+
+<!-- ===== MODAL CÀI ĐẶT URL BACKEND ===== -->
+<div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-3">
+  <div class="bg-white w-full max-w-lg rounded-2xl p-5 shadow-2xl">
+    <h3 class="font-bold text-lg mb-1">⚙️ Kết nối Google Sheets (Apps Script)</h3>
+    <p class="text-sm text-slate-600 mb-3">Dán <b>Web App URL</b> của <code>Code.gs</code> (sau khi Deploy) vào đây. Để trống để dùng dữ liệu demo lưu trên máy này.</p>
+    <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/…/exec" class="inp mb-3">
+    <div class="flex gap-2">
+      <button id="btnSaveApi" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl py-2.5">Lưu & kết nối</button>
+      <button id="btnCloseSettings" class="px-4 rounded-xl border-2 border-slate-300 font-semibold">Đóng</button>
+    </div>
+    <p class="text-xs text-slate-400 mt-3">URL được lưu trong localStorage của trình duyệt/thiết bị này. Hướng dẫn deploy: README.md, mục “2 bước cuối cùng”.</p>
+  </div>
+</div>
+
+<div id="toast" class="hidden fixed left-1/2 -translate-x-1/2 bottom-20 md:bottom-6 z-[60] bg-slate-900 text-white text-sm font-medium rounded-xl px-4 py-3 shadow-2xl max-w-[92vw] text-center"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
